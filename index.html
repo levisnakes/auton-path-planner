@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VEX V5 Auton Path Planner</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 VEX V5 Auton Path Planner</h1>
+            <p style="margin-top: 5px; font-size: 0.9rem; color: #a0a0a0;">Created by <span style="color: #e94560; font-weight: bold;">36867B jank magic</span></p>
+        </header>
+        
+        <div class="main-content">
+            <!-- Left Panel - Field -->
+            <div class="field-container">
+                <div class="field-header">
+                    <span>Field View (144" x 144")</span>
+                    <div class="field-controls">
+                        <button id="toggleGrid" class="btn-small" title="Toggle Grid">📐</button>
+                        <button id="toggleCoords" class="btn-small" title="Toggle Coordinates">📍</button>
+                        <button id="toggleTurnRadius" class="btn-small" title="Toggle Turn Radius">↻</button>
+                        <button id="toggleHoverFollow" class="btn-small" title="Toggle Hover Path Preview">👁️</button>
+                    </div>
+                </div>
+                <div class="canvas-wrapper">
+                    <canvas id="fieldCanvas" width="576" height="576"></canvas>
+                    <div id="coordDisplay" class="coord-display">X: 0, Y: 0</div>
+                </div>
+                <div class="field-legend">
+                    <span class="legend-item"><span class="dot start"></span> Start</span>
+                    <span class="legend-item"><span class="dot waypoint"></span> Waypoint</span>
+                    <span class="legend-item"><span class="dot action"></span> Action Point</span>
+                </div>
+            </div>
+
+            <!-- Middle Panel - Controls -->
+            <div class="controls-panel">
+                <div class="control-section">
+                    <h3>🎯 Drawing Mode</h3>
+                    <div class="mode-buttons">
+                        <button id="modeWaypoint" class="mode-btn active" data-mode="waypoint">
+                            <span class="icon">📍</span>
+                            Add Waypoint
+                        </button>
+                        <button id="modeAction" class="mode-btn" data-mode="action">
+                            <span class="icon">⚡</span>
+                            Add Action
+                        </button>
+                        <button id="modeSelect" class="mode-btn" data-mode="select">
+                            <span class="icon">👆</span>
+                            Select/Move
+                        </button>
+                        <button id="modeDelete" class="mode-btn" data-mode="delete">
+                            <span class="icon">🗑️</span>
+                            Delete
+                        </button>
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h3>⚙️ Waypoint Settings</h3>
+                    <div class="setting-row">
+                        <label>Velocity (%):</label>
+                        <input type="range" id="velocity" min="10" max="100" value="80">
+                        <span id="velocityValue">80</span>
+                    </div>
+                    <div class="setting-row">
+                        <label>Movement Type:</label>
+                        <select id="movementType">
+                            <option value="driveDistance">Drive Distance (Simple)</option>
+                            <option value="driveTo">Drive To (Absolute)</option>
+                            <option value="turnTo">Turn To (Absolute)</option>
+                            <option value="move">Move (Relative)</option>
+                            <option value="turning">Turn (Relative)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h3>🔧 Action Type</h3>
+                    <select id="actionType">
+                        <optgroup label="Intake">
+                            <option value="intakeMode1">Mode 1 - Down Arrow</option>
+                            <option value="intakeMode2">Mode 2 - Right Arrow</option>
+                            <option value="intakeMode3">Mode 3 - Y Button (Toggle)</option>
+                            <option value="intakeMode4">Mode 4 - B Button</option>
+                            <option value="stopIntake">Stop - No buttons pressed</option>
+                        </optgroup>
+                        <optgroup label="Pneumatics">
+                            <option value="pneumatics1On">Pneumatics.set(true)</option>
+                            <option value="pneumatics1Off">Pneumatics.set(false)</option>
+                            <option value="pneumatics2On">Pneumatics2.set(true)</option>
+                            <option value="pneumatics2Off">Pneumatics2.set(false)</option>
+                        </optgroup>
+                        <optgroup label="Utility">
+                            <option value="wait">wait(ms) - Pause</option>
+                            <option value="updateStatus">updateAutonStatus()</option>
+                        </optgroup>
+                    </select>
+                    <div id="actionParams" class="action-params">
+                        <!-- Dynamic params will appear here -->
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <h3>🤖 Robot Size</h3>
+                    <div class="setting-row">
+                        <label>Width (in):</label>
+                        <input type="number" id="robotWidth" value="18" min="1" max="36" step="0.5">
+                    </div>
+                    <div class="setting-row">
+                        <label>Length (in):</label>
+                        <input type="number" id="robotLength" value="18" min="1" max="36" step="0.5">
+                    </div>
+                    <button id="setRobotSize" class="btn-secondary">Update Robot Size</button>
+                </div>
+
+                <div class="control-section">
+                    <h3>🚀 Start Position</h3>
+                    <div class="start-pos-grid">
+                        <div class="setting-row">
+                            <label>X:</label>
+                            <input type="number" id="startX" value="-45" min="-72" max="72">
+                        </div>
+                        <div class="setting-row">
+                            <label>Y:</label>
+                            <input type="number" id="startY" value="-8" min="-72" max="72">
+                        </div>
+                        <div class="setting-row">
+                            <label>Heading:</label>
+                            <input type="number" id="startHeading" value="-90" min="-360" max="360">
+                        </div>
+                    </div>
+                    <button id="setStartPos" class="btn-secondary">Set Start Position</button>
+                </div>
+
+                <div class="control-section actions-bar">
+                    <button id="clearAll" class="btn-danger">🗑️ Clear All</button>
+                    <button id="undoLast" class="btn-secondary">↩️ Undo</button>
+                    <button id="generateCode" class="btn-primary">⚡ Generate Code</button>
+                </div>
+
+                <div class="control-section">
+                    <h3>💾 Save/Load</h3>
+                    <button id="savePath" class="btn-secondary" style="width: 100%; margin-bottom: 5px;">💾 Save Path</button>
+                    <button id="loadPath" class="btn-secondary" style="width: 100%; margin-bottom: 5px;">📂 Load Path</button>
+                    <input type="file" id="fileInput" accept=".json" style="display: none;">
+                </div>
+            </div>
+
+            <!-- Right Panel - Path List & Code -->
+            <div class="output-panel">
+                <div class="panel-tabs">
+                    <button class="tab-btn active" data-tab="pathList">📋 Path List</button>
+                    <button class="tab-btn" data-tab="codeOutput">💻 Generated Code</button>
+                    <button class="tab-btn" data-tab="pathManager">🗂️ Path Manager</button>
+                </div>
+
+                <div id="pathListTab" class="tab-content active">
+                    <div class="path-list-header">
+                        <span>Steps</span>
+                        <button id="reorderMode" class="btn-small" title="Drag to reorder">🔀</button>
+                    </div>
+                    <div id="pathList" class="path-list">
+                        <div class="empty-state">
+                            Click on the field to add waypoints
+                        </div>
+                    </div>
+                </div>
+
+                <div id="codeOutputTab" class="tab-content">
+                    <div class="code-header">
+                        <span>C++ Code</span>
+                        <button id="copyCode" class="btn-small" title="Copy to Clipboard">📋 Copy</button>
+                    </div>
+                    <pre id="codeOutput" class="code-output">// Click "Generate Code" to create your autonomous routine</pre>
+                </div>
+
+                <div id="pathManagerTab" class="tab-content">
+                    <div class="path-list-header">
+                        <span>Saved Paths</span>
+                        <button id="newPathBtn" class="btn-small" title="New Path">➕ New</button>
+                    </div>
+                    <div id="savedPathsList" class="path-list">
+                        <div class="empty-state">
+                            No saved paths yet
+                        </div>
+                    </div>
+                    <div style="padding: 15px; border-top: 1px solid var(--border-color);">
+                        <div class="setting-row" style="margin-bottom: 10px;">
+                            <label>Current Path Name:</label>
+                            <input type="text" id="currentPathName" value="Untitled Path" style="flex: 1;">
+                        </div>
+                        <button id="saveCurrentPath" class="btn-primary" style="width: 100%;">💾 Save Current</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <span>VEX V5 Auton Path Planner | Field: 144" x 144" | Scale: 4px = 1" | Created by 36867B jank magic</span>
+        </footer>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h3 id="modalTitle">Edit Point</h3>
+            <div id="modalBody">
+                <!-- Dynamic content -->
+            </div>
+            <div class="modal-actions">
+                <button id="modalCancel" class="btn-secondary">Cancel</button>
+                <button id="modalSave" class="btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
