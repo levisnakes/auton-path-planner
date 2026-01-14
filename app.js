@@ -431,6 +431,8 @@ class PathPlanner {
                     // Heading is direction of segment
                     let heading = Math.atan2(aby, abx) * 180 / Math.PI;
                     if (heading < 0) heading += 360;
+                    // Subtract 90 degrees to align with robot's forward direction
+                    heading = (heading - 90 + 360) % 360;
                     best = { x: px, y: py, heading };
                 }
             }
@@ -1174,6 +1176,8 @@ class PathPlanner {
         const dy = to.y - from.y;
         let heading = Math.atan2(dy, dx) * 180 / Math.PI;
         if (heading < 0) heading += 360;
+        // Subtract 90 degrees to align with robot's forward direction
+        heading = (heading - 90 + 360) % 360;
         return heading;
     }
     
